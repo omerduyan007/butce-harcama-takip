@@ -15,62 +15,54 @@ Mermaid'de yerel UML Use Case diyagramı bulunmadığı için aktörler, sistem 
 ```mermaid
 flowchart LR
     User(["Kullanıcı (Kayıtlı Standart Kullanıcı)"])
-    Admin(["Sistem Yöneticisi / Geliştirici"])
-    Gemini(["Gemini API (Harici LLM)"])
 
     subgraph System["Yapay Zeka Destekli Kişisel Bütçe ve Harcama Takip Sistemi"]
         UC01(("UC-01: Kayıt Olma ve Oturum Açma"))
-        UC02(("UC-02: Manuel Gelir/Gider Ekleme & Düzenleme"))
-        UC03(("UC-03: Doğal Dille Hızlı Harcama Ekleme"))
         UC04(("UC-04: Kategori ve Aylık Limit Tanımlama"))
         UC05(("UC-05: Aylık Tahmin ve Anomali İnceleme"))
-        UC06(("UC-06: AI Asistan ile Tasarruf Analizi"))
         UC07(("UC-07: Grafikli Dönem Raporu Görüntüleme"))
+        UC02(("UC-02: Manuel Gelir/Gider Ekleme & Düzenleme"))
+        UC03(("UC-03: Doğal Dille Hızlı Harcama Ekleme"))
+        UC06(("UC-06: AI Asistan ile Tasarruf Analizi"))
 
-        AuthCheck(["JWT Oturum & Sahiplik Doğrulama"])
-        AutoCat(["Otomatik Kategorilendirme (FR-06)"])
         BudgetAlert(["Bütçe Eşik Uyarısı %80 / %100 (FR-04)"])
         AnomalyFlag(["Anormal Harcama İşaretleme (FR-08)"])
+        AutoCat(["Otomatik Kategorilendirme (FR-06)"])
         AuditLog(["Hata & API Kota Loglama (NFR-09)"])
     end
 
+    Gemini(["Gemini API (Harici LLM)"])
+    Admin(["Sistem Yöneticisi / Geliştirici"])
+
     %% Birincil aktör bağlantıları
-    User --> UC01
-    User --> UC02
-    User --> UC03
-    User --> UC04
-    User --> UC05
-    User --> UC06
-    User --> UC07
+    User --- UC01
+    User --- UC04
+    User --- UC05
+    User --- UC07
+    User --- UC02
+    User --- UC03
+    User --- UC06
 
-    %% İkincil aktör: Sistem Yöneticisi
-    Admin --> AuditLog
+    %% «extend» ilişkileri (uzatan senaryodan ana senaryoya)
+    AutoCat -.->|"«extend» kategori boşsa"| UC02
+    BudgetAlert -.->|"«extend» gider kaydında"| UC02
+    BudgetAlert -.->|"«extend» onaylı gider kaydında"| UC03
+    AnomalyFlag -.->|"«extend» eşik üstü giderde"| UC02
+    AnomalyFlag -.->|"«extend» eşik üstü giderde"| UC03
 
-    %% Ortak include: Kimlik doğrulama
-    UC02 -.->|"«include»"| AuthCheck
-    UC03 -.->|"«include»"| AuthCheck
-    UC04 -.->|"«include»"| AuthCheck
-    UC05 -.->|"«include»"| AuthCheck
-    UC06 -.->|"«include»"| AuthCheck
-    UC07 -.->|"«include»"| AuthCheck
+    %% Loglama «include» ilişkileri
+    AutoCat -.->|"«include»"| AuditLog
+    UC03 -.->|"«include»"| AuditLog
+    UC06 -.->|"«include»"| AuditLog
 
-    %% AI ve yan etki include/extend ilişkileri
-    UC02 -.->|"«extend» kategori boşsa"| AutoCat
-    AutoCat -.->|"«include» öneri al"| Gemini
-
-    UC03 -.->|"«include» ayrıştır"| Gemini
-    UC06 -.->|"«include» özet bağlamla öneri"| Gemini
-
-    UC02 -.->|"«extend» gider kaydında"| BudgetAlert
-    UC03 -.->|"«extend» onaylı gider kaydında"| BudgetAlert
-    UC02 -.->|"«extend» eşik üstü giderde"| AnomalyFlag
-    UC03 -.->|"«extend» eşik üstü giderde"| AnomalyFlag
-
-    %% Loglama ilişkisi
-    UC03 -.->|"«include» kota/süre kaydet"| AuditLog
-    AutoCat -.->|"«include» kota/süre kaydet"| AuditLog
-    UC06 -.->|"«include» kota/süre kaydet"| AuditLog
+    %% İkincil aktörler ile düz ilişki çizgileri
+    AutoCat --- Gemini
+    UC03 --- Gemini
+    UC06 --- Gemini
+    AuditLog --- Admin
 ```
+
+> **Not:** UC-01 dışındaki tüm kullanım senaryoları geçerli JWT ve sahiplik doğrulaması gerektirir (`NFR-01`).
 
 ---
 
