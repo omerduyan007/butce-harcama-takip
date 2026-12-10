@@ -55,10 +55,10 @@ sequenceDiagram
         else GeminiProvider zaman aşımı (> 10 sn) veya API/Kota hatası (NFR-07)
             AIService->>Gemini: parse_expense(text, tz="Europe/Istanbul")
             Gemini--xAIService: TimeoutError / QuotaExceededError
-            AIService->>LogRepo: save(AIUsageLog(status="TIMEOUT/FALLBACK", provider="gemini", error_code))
+            AIService->>LogRepo: save(AIUsageLog(status="TIMEOUT" veya "ERROR", provider="gemini", error_code))
             AIService->>Fallback: parse_expense(text, tz="Europe/Istanbul")
             Fallback-->>AIService: Kural tabanlı ayrıştırma sonucu
-            AIService->>LogRepo: save(AIUsageLog(status="FALLBACK", provider="rule_fallback", latency_ms))
+            AIService->>LogRepo: save(AIUsageLog(status="FALLBACK", provider="rule_based", latency_ms))
         end
 
         AIService-->>TxService: ExpensePreview (provider_used bilgisiyle)

@@ -168,8 +168,14 @@ classDiagram
 classDiagram
     direction TB
 
-    class AIService
-    note for AIService "tanım (a.1)'de"
+    class AIService {
+        -LLMProvider primary_provider
+        -LLMProvider fallback_provider
+        -AIUsageLogRepository log_repo
+        +parse_expense(user_id: int, text: str) dict
+        +suggest_category(user_id: int, description: str, categories: list~str~) str
+        +chat_savings(user_id: int, summary: dict, question: str) str
+    }
 
     class AIUsageLogRepository {
         <<interface>>
