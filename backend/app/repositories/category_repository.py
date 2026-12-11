@@ -20,6 +20,24 @@ class CategoryRepository(ABC):
         """Kullanıcının görebildiği sistem ve özel kategorileri listeler."""
 
     @abstractmethod
+    def get_by_name_and_type(
+        self, user_id: int, name: str, cat_type: str
+    ) -> Category | None:
+        """Kullanıcının aynı ad ve türde özel kategorisi olup olmadığını kontrol eder."""
+
+    @abstractmethod
+    def create(self, category: Category) -> Category:
+        """Yeni kategori kaydı oluşturur."""
+
+    @abstractmethod
+    def update(self, category: Category) -> Category:
+        """Mevcut kullanıcı kategorisini günceller."""
+
+    @abstractmethod
+    def delete(self, user_id: int, category_id: int) -> bool:
+        """Kullanıcıya ait özel kategoriyi siler; sistem kategorilerini silmez."""
+
+    @abstractmethod
     def save(self, category: Category) -> Category:
         """Kategoriyi veritabanına kaydeder."""
 
@@ -51,6 +69,28 @@ class SqlAlchemyCategoryRepository(CategoryRepository):
             .order_by(Category.is_system.desc(), Category.name.asc())
             .all()
         )
+
+    def get_by_name_and_type(
+        self, user_id: int, name: str, cat_type: str
+    ) -> Category | None:
+        return (
+            self._session.query(Category)
+            .filter(
+                Category.user_id == user_id,
+                Category.name == name,
+                Category.type == cat_type,
+            )
+            .first()
+        )
+
+    def create(self, category: Category) -> Category:
+        return self.save(category)
+
+    def update(self, category: Category) -> Category:
+        return self.save(category)
+
+    def delete(self, user_id: int, category_id: int) -> bool:
+        return self.delete_custom(user_id=user_id, category_id=category_id)
 
     def save(self, category: Category) -> Category:
         self._session.add(category)

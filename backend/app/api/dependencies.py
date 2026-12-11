@@ -12,8 +12,14 @@ from app.repositories.category_repository import (
     CategoryRepository,
     SqlAlchemyCategoryRepository,
 )
+from app.repositories.transaction_repository import (
+    SqlAlchemyTransactionRepository,
+    TransactionRepository,
+)
 from app.repositories.user_repository import SqlAlchemyUserRepository, UserRepository
 from app.services.auth_service import AuthService, InvalidCredentialsError
+from app.services.category_service import CategoryService
+from app.services.transaction_service import TransactionService
 
 _bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -28,11 +34,31 @@ def get_category_repository(db: Session = Depends(get_db)) -> CategoryRepository
     return SqlAlchemyCategoryRepository(db)
 
 
+def get_transaction_repository(db: Session = Depends(get_db)) -> TransactionRepository:
+    """TransactionRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
+    return SqlAlchemyTransactionRepository(db)
+
+
 def get_auth_service(
     user_repo: UserRepository = Depends(get_user_repository),
 ) -> AuthService:
     """AuthService örneğini soyut UserRepository bağımlılığıyla oluşturur."""
     return AuthService(user_repo=user_repo)
+
+
+def get_category_service(
+    category_repo: CategoryRepository = Depends(get_category_repository),
+) -> CategoryService:
+    """CategoryService örneğini soyut CategoryRepository bağımlılığıyla oluşturur."""
+    return CategoryService(category_repo=category_repo)
+
+
+def get_transaction_service(
+    tx_repo: TransactionRepository = Depends(get_transaction_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
+) -> TransactionService:
+    """TransactionService örneğini soyut repository bağımlılıklarıyla oluşturur."""
+    return TransactionService(tx_repo=tx_repo, category_repo=category_repo)
 
 
 def get_current_user(
