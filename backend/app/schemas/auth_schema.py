@@ -38,3 +38,10 @@ class UserResponse(BaseModel):
     ai_enabled: bool
     timezone: str
     created_at: datetime
+
+
+class UserPreferencesUpdateRequest(BaseModel):
+    """Kullanıcı KVKK AI tercihi ve saat dilimi güncelleme şeması (NFR-08)."""
+
+    ai_enabled: bool | None = None
+    timezone: str | None = Field(default=None, min_length=1, max_length=64)

@@ -8,6 +8,7 @@ from app.schemas.auth_schema import (
     LoginRequest,
     RegisterRequest,
     TokenResponse,
+    UserPreferencesUpdateRequest,
     UserResponse,
 )
 from app.services.auth_service import (
@@ -70,3 +71,19 @@ def login(
 def get_me(current_user: User = Depends(get_current_user)) -> UserResponse:
     """Geçerli Bearer token ile oturum açmış kullanıcının profilini döner."""
     return UserResponse.model_validate(current_user)
+
+
+@router.patch(
+    "/me",
+    response_model=UserResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Aktif kullanıcı tercihlerini güncelle",
+)
+def update_me(
+    payload: UserPreferencesUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> UserResponse:
+    """Oturum açmış kullanıcının ai_enabled ve saat dilimi tercihlerini günceller."""
+    updated = auth_service.update_preferences(user=current_user, dto=payload)
+    return UserResponse.model_validate(updated)

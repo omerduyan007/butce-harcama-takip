@@ -18,6 +18,8 @@ class Settings:
 
     gemini_api_key: str
     jwt_secret: str
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_sec: int = 10
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
 
@@ -31,9 +33,11 @@ def load_settings() -> Settings:
         )
 
     gemini_api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
     return Settings(
         gemini_api_key=gemini_api_key,
         jwt_secret=jwt_secret,
+        gemini_model=gemini_model,
     )
 
 

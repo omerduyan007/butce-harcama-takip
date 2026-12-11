@@ -3,7 +3,11 @@
 from app.core.security import create_access_token, hash_password, verify_password
 from app.models.user_model import User
 from app.repositories.user_repository import UserRepository
-from app.schemas.auth_schema import LoginRequest, RegisterRequest
+from app.schemas.auth_schema import (
+    LoginRequest,
+    RegisterRequest,
+    UserPreferencesUpdateRequest,
+)
 
 
 class EmailAlreadyExistsError(Exception):
@@ -49,3 +53,13 @@ class AuthService:
         if user is None:
             raise InvalidCredentialsError("Geçersiz veya bulunamayan kullanıcı oturumu.")
         return user
+
+    def update_preferences(
+        self, user: User, dto: UserPreferencesUpdateRequest
+    ) -> User:
+        """Kullanıcının ai_enabled (NFR-08) ve saat dilimi tercihlerini günceller."""
+        if dto.ai_enabled is not None:
+            user.ai_enabled = dto.ai_enabled
+        if dto.timezone is not None:
+            user.timezone = dto.timezone.strip()
+        return self._user_repo.save(user)

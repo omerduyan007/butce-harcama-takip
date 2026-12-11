@@ -5,11 +5,16 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.user_model import User
 from app.observers.budget_alert_observer import BudgetAlertObserver
 from app.observers.event_bus import DomainEventBus
+from app.repositories.ai_usage_log_repository import (
+    AIUsageLogRepository,
+    SqlAlchemyAIUsageLogRepository,
+)
 from app.repositories.budget_repository import (
     BudgetRepository,
     SqlAlchemyBudgetRepository,
@@ -23,6 +28,9 @@ from app.repositories.transaction_repository import (
     TransactionRepository,
 )
 from app.repositories.user_repository import SqlAlchemyUserRepository, UserRepository
+from app.services.ai.ai_provider_factory import AIProviderFactory
+from app.services.ai.ai_service import AIService
+from app.services.ai.llm_provider import LLMProvider
 from app.services.auth_service import AuthService, InvalidCredentialsError
 from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
@@ -49,6 +57,42 @@ def get_transaction_repository(db: Session = Depends(get_db)) -> TransactionRepo
 def get_budget_repository(db: Session = Depends(get_db)) -> BudgetRepository:
     """BudgetRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
     return SqlAlchemyBudgetRepository(db)
+
+
+def get_ai_usage_log_repository(db: Session = Depends(get_db)) -> AIUsageLogRepository:
+    """AIUsageLogRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
+    return SqlAlchemyAIUsageLogRepository(db)
+
+
+def get_primary_llm_provider() -> LLMProvider:
+    """Konfigürasyona göre ana LLM sağlayıcısını (Gemini veya RuleBased) döner."""
+    return AIProviderFactory.create_primary(
+        api_key=settings.gemini_api_key,
+        model_name=settings.gemini_model,
+        timeout_sec=settings.gemini_timeout_sec,
+    )
+
+
+def get_fallback_llm_provider() -> LLMProvider:
+    """Kural tabanlı yedek sağlayıcıyı döner."""
+    return AIProviderFactory.create_fallback()
+
+
+def get_ai_service(
+    primary_provider: LLMProvider = Depends(get_primary_llm_provider),
+    fallback_provider: LLMProvider = Depends(get_fallback_llm_provider),
+    user_repo: UserRepository = Depends(get_user_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
+    log_repo: AIUsageLogRepository = Depends(get_ai_usage_log_repository),
+) -> AIService:
+    """AIService örneğini soyut sağlayıcı ve repository bağımlılıklarıyla oluşturur."""
+    return AIService(
+        primary_provider=primary_provider,
+        fallback_provider=fallback_provider,
+        user_repo=user_repo,
+        category_repo=category_repo,
+        log_repo=log_repo,
+    )
 
 
 def get_auth_service(

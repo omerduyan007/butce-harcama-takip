@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.routers.ai_router import router as ai_router
 from app.api.routers.auth_router import router as auth_router
 from app.api.routers.budget_router import router as budget_router
 from app.api.routers.category_router import router as category_router
@@ -28,6 +29,7 @@ app.include_router(auth_router)
 app.include_router(category_router)
 app.include_router(transaction_router)
 app.include_router(budget_router)
+app.include_router(ai_router)
 
 
 @app.get("/health", tags=["Sistem"])
