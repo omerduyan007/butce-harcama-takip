@@ -1,0 +1,30 @@
+"""FastAPI ana uygulama giriş noktası."""
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.routers.auth_router import router as auth_router
+from app.core.database import init_db
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Uygulama açılışında veritabanı tablolarını ve varsayılan kategorileri hazırlar."""
+    init_db()
+    yield
+
+
+app = FastAPI(
+    title="Yapay Zeka Destekli Kişisel Bütçe ve Harcama Takip Sistemi",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+app.include_router(auth_router)
+
+
+@app.get("/health", tags=["Sistem"])
+def health_check() -> dict[str, str]:
+    """Uygulama sağlık kontrolü uç noktası."""
+    return {"status": "ok"}

@@ -1,0 +1,64 @@
+"""FastAPI Dependency Injection (DI) tanımları ve JWT doğrulama bağımlılığı."""
+
+import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.core.database import get_db
+from app.core.security import decode_access_token
+from app.models.user_model import User
+from app.repositories.category_repository import (
+    CategoryRepository,
+    SqlAlchemyCategoryRepository,
+)
+from app.repositories.user_repository import SqlAlchemyUserRepository, UserRepository
+from app.services.auth_service import AuthService, InvalidCredentialsError
+
+_bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_user_repository(db: Session = Depends(get_db)) -> UserRepository:
+    """UserRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
+    return SqlAlchemyUserRepository(db)
+
+
+def get_category_repository(db: Session = Depends(get_db)) -> CategoryRepository:
+    """CategoryRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
+    return SqlAlchemyCategoryRepository(db)
+
+
+def get_auth_service(
+    user_repo: UserRepository = Depends(get_user_repository),
+) -> AuthService:
+    """AuthService örneğini soyut UserRepository bağımlılığıyla oluşturur."""
+    return AuthService(user_repo=user_repo)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer_scheme),
+    auth_service: AuthService = Depends(get_auth_service),
+) -> User:
+    """Bearer JWT belirtecini doğrular ve aktif kullanıcıyı döner."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Oturum belirteci eksik veya geçersiz.",
+        )
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id = int(payload["sub"])
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Geçersiz veya süresi dolmuş oturum belirteci.",
+        ) from exc
+
+    try:
+        return auth_service.get_user_by_id(user_id)
+    except InvalidCredentialsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Geçersiz veya süresi dolmuş oturum belirteci.",
+        ) from exc
