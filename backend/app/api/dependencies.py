@@ -8,6 +8,12 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.user_model import User
+from app.observers.budget_alert_observer import BudgetAlertObserver
+from app.observers.event_bus import DomainEventBus
+from app.repositories.budget_repository import (
+    BudgetRepository,
+    SqlAlchemyBudgetRepository,
+)
 from app.repositories.category_repository import (
     CategoryRepository,
     SqlAlchemyCategoryRepository,
@@ -18,6 +24,7 @@ from app.repositories.transaction_repository import (
 )
 from app.repositories.user_repository import SqlAlchemyUserRepository, UserRepository
 from app.services.auth_service import AuthService, InvalidCredentialsError
+from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
 from app.services.transaction_service import TransactionService
 
@@ -39,6 +46,11 @@ def get_transaction_repository(db: Session = Depends(get_db)) -> TransactionRepo
     return SqlAlchemyTransactionRepository(db)
 
 
+def get_budget_repository(db: Session = Depends(get_db)) -> BudgetRepository:
+    """BudgetRepository soyut arayüzü için SQLAlchemy gerçeklemesini enjekte eder."""
+    return SqlAlchemyBudgetRepository(db)
+
+
 def get_auth_service(
     user_repo: UserRepository = Depends(get_user_repository),
 ) -> AuthService:
@@ -53,12 +65,39 @@ def get_category_service(
     return CategoryService(category_repo=category_repo)
 
 
+def get_budget_service(
+    budget_repo: BudgetRepository = Depends(get_budget_repository),
+    tx_repo: TransactionRepository = Depends(get_transaction_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
+) -> BudgetService:
+    """BudgetService örneğini soyut repository bağımlılıklarıyla oluşturur."""
+    return BudgetService(
+        budget_repo=budget_repo,
+        tx_repo=tx_repo,
+        category_repo=category_repo,
+    )
+
+
+def get_event_bus(
+    budget_service: BudgetService = Depends(get_budget_service),
+) -> DomainEventBus:
+    """DomainEventBus örneğini oluşturur ve aktif gözlemcileri (Observer) kaydeder."""
+    bus = DomainEventBus()
+    bus.subscribe(BudgetAlertObserver(budget_service=budget_service))
+    return bus
+
+
 def get_transaction_service(
     tx_repo: TransactionRepository = Depends(get_transaction_repository),
     category_repo: CategoryRepository = Depends(get_category_repository),
+    event_bus: DomainEventBus = Depends(get_event_bus),
 ) -> TransactionService:
-    """TransactionService örneğini soyut repository bağımlılıklarıyla oluşturur."""
-    return TransactionService(tx_repo=tx_repo, category_repo=category_repo)
+    """TransactionService örneğini soyut repository ve DomainEventBus bağımlılıklarıyla oluşturur."""
+    return TransactionService(
+        tx_repo=tx_repo,
+        category_repo=category_repo,
+        event_bus=event_bus,
+    )
 
 
 def get_current_user(

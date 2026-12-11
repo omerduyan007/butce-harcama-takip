@@ -1,9 +1,11 @@
 """Gelir/Gider işlemi iş mantığı servisi (FR-02, FR-03, NFR-01)."""
 
 from datetime import date
+from typing import Any
 
 from app.models.transaction_model import Transaction
 from app.models.user_model import User
+from app.observers.event_bus import DomainEventBus, TransactionCreatedEvent
 from app.repositories.category_repository import CategoryRepository
 from app.repositories.transaction_repository import TransactionRepository
 from app.schemas.transaction_schema import (
@@ -32,9 +34,20 @@ class TransactionService:
         self,
         tx_repo: TransactionRepository,
         category_repo: CategoryRepository,
+        event_bus: DomainEventBus | None = None,
     ) -> None:
         self._tx_repo = tx_repo
         self._category_repo = category_repo
+        self._event_bus = event_bus
+
+    def _publish_transaction_event(
+        self, transaction: Transaction
+    ) -> list[dict[str, Any]]:
+        """İşlem sonrası olay veri yolunu tetikler ve gözlemci uyarılarını toplar."""
+        event = TransactionCreatedEvent(transaction=transaction)
+        if self._event_bus is not None:
+            self._event_bus.publish(event)
+        return event.alerts
 
     def _validate_category_for_user(
         self, user_id: int, category_id: int | None, tx_type: str
@@ -54,8 +67,8 @@ class TransactionService:
 
     def create_transaction(
         self, user: User, dto: TransactionCreateRequest
-    ) -> Transaction:
-        """Yeni gelir/gider işlemi oluşturur ve kalıcı olarak kaydeder."""
+    ) -> tuple[Transaction, list[dict[str, Any]]]:
+        """Yeni gelir/gider işlemi oluşturur, kaydeder ve olay veri yoluna yayınlar."""
         self._validate_category_for_user(
             user_id=user.id, category_id=dto.category_id, tx_type=dto.type
         )
@@ -70,7 +83,9 @@ class TransactionService:
             source=dto.source,
             amount_tl=dto.amount,
         )
-        return self._tx_repo.add(transaction)
+        saved = self._tx_repo.add(transaction)
+        alerts = self._publish_transaction_event(saved)
+        return saved, alerts
 
     def list_transactions(
         self,
@@ -100,8 +115,8 @@ class TransactionService:
 
     def update_transaction(
         self, user: User, transaction_id: int, dto: TransactionUpdateRequest
-    ) -> Transaction:
-        """Kullanıcıya ait işlemi günceller."""
+    ) -> tuple[Transaction, list[dict[str, Any]]]:
+        """Kullanıcıya ait işlemi günceller ve olay veri yoluna yayınlar."""
         transaction = self.get_transaction(
             user_id=user.id, transaction_id=transaction_id
         )
@@ -128,7 +143,9 @@ class TransactionService:
         transaction.type = new_type
         transaction.category_id = new_category_id
 
-        return self._tx_repo.update(transaction)
+        updated = self._tx_repo.update(transaction)
+        alerts = self._publish_transaction_event(updated)
+        return updated, alerts
 
     def delete_transaction(self, user_id: int, transaction_id: int) -> None:
         """Kullanıcıya ait işlemi siler; bulunamazsa 404 hatası fırlatır."""

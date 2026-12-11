@@ -36,7 +36,9 @@ def create_transaction(
 ) -> TransactionResponse:
     """Yeni gelir/gider işlemi ekler; kategori türü uyuşmazlığında 422 döner."""
     try:
-        transaction = tx_service.create_transaction(user=current_user, dto=payload)
+        transaction, alerts = tx_service.create_transaction(
+            user=current_user, dto=payload
+        )
     except CategoryNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -47,7 +49,9 @@ def create_transaction(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
-    return TransactionResponse.model_validate(transaction)
+    return TransactionResponse.model_validate(transaction).model_copy(
+        update={"alerts": alerts}
+    )
 
 
 @router.get(
@@ -115,7 +119,7 @@ def update_transaction(
 ) -> TransactionResponse:
     """Kullanıcıya ait işlemi günceller."""
     try:
-        transaction = tx_service.update_transaction(
+        transaction, alerts = tx_service.update_transaction(
             user=current_user, transaction_id=transaction_id, dto=payload
         )
     except (TransactionNotFoundError, CategoryNotFoundError) as exc:
@@ -128,7 +132,9 @@ def update_transaction(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=str(exc),
         ) from exc
-    return TransactionResponse.model_validate(transaction)
+    return TransactionResponse.model_validate(transaction).model_copy(
+        update={"alerts": alerts}
+    )
 
 
 @router.delete(

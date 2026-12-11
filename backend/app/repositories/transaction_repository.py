@@ -1,8 +1,10 @@
 """Gelir/Gider işlemi (Transaction) repository arayüzü ve SQLAlchemy gerçeklemesi."""
 
 from abc import ABC, abstractmethod
+import calendar
 from datetime import date
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.transaction_model import Transaction
@@ -37,6 +39,16 @@ class TransactionRepository(ABC):
     @abstractmethod
     def delete(self, user_id: int, transaction_id: int) -> bool:
         """Yalnızca kullanıcıya ait işlemi siler; bulunamazsa False döner."""
+
+    @abstractmethod
+    def sum_monthly_expense(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+        category_id: int | None = None,
+    ) -> int:
+        """Belirtilen yıl ve aydaki toplam gideri kuruş cinsinden döner (yalnızca EXPENSE)."""
 
 
 class SqlAlchemyTransactionRepository(TransactionRepository):
@@ -97,3 +109,27 @@ class SqlAlchemyTransactionRepository(TransactionRepository):
         self._session.delete(transaction)
         self._session.commit()
         return True
+
+    def sum_monthly_expense(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+        category_id: int | None = None,
+    ) -> int:
+        start_date = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = date(year, month, last_day)
+
+        query = self._session.query(
+            func.coalesce(func.sum(Transaction.amount_kurus), 0)
+        ).filter(
+            Transaction.user_id == user_id,
+            Transaction.type == "EXPENSE",
+            Transaction.transaction_date >= start_date,
+            Transaction.transaction_date <= end_date,
+        )
+        if category_id is not None:
+            query = query.filter(Transaction.category_id == category_id)
+
+        return int(query.scalar() or 0)

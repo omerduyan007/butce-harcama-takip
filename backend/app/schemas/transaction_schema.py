@@ -71,6 +71,7 @@ class TransactionResponse(BaseModel):
     source: str
     created_at: datetime
     updated_at: datetime
+    alerts: list[dict[str, Any]] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod
@@ -90,5 +91,6 @@ class TransactionResponse(BaseModel):
                 "source": data.source,
                 "created_at": data.created_at,
                 "updated_at": data.updated_at,
+                "alerts": [],
             }
         return data
