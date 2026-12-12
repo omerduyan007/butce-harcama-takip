@@ -40,6 +40,12 @@ export default function Layout({ children }) {
               >
                 Bütçe
               </NavLink>
+              <NavLink
+                to="/reports"
+                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+              >
+                Raporlar
+              </NavLink>
             </nav>
           </div>
           <div className="user-actions">

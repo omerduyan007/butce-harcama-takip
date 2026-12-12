@@ -7,6 +7,7 @@ import {
   updateTransaction,
 } from '../api/transactions';
 import AlertBannerList from '../components/AlertBannerList';
+import CategoryManager from '../components/CategoryManager';
 import Layout from '../components/Layout';
 import NaturalLanguageEntry from '../components/NaturalLanguageEntry';
 import TransactionForm from '../components/TransactionForm';
@@ -164,6 +165,11 @@ export default function TransactionsPage() {
         deletingId={deletingId}
         onEdit={(tx) => setEditingTransaction(tx)}
         onDelete={handleDelete}
+      />
+
+      <CategoryManager
+        categories={categories}
+        onCategoriesChanged={() => loadData(selectedMonth)}
       />
     </Layout>
   );

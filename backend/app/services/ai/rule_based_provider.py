@@ -25,7 +25,21 @@ _TR_DATE_PATTERN = re.compile(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b")
 _CATEGORY_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
     (
         "Market",
-        ("migros", "bim", "a101", "şok", "sok", "market", "süpermarket", "bakkal", "manav"),
+        (
+            "migros",
+            "bim",
+            "a101",
+            "şok",
+            "sok",
+            "market",
+            "süpermarket",
+            "bakkal",
+            "manav",
+            "kasap",
+            "fırın",
+            "firin",
+            "pazar",
+        ),
     ),
     (
         "Fatura",

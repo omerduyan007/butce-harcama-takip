@@ -86,3 +86,13 @@ def test_ai_provider_factory_returns_rule_based_when_api_key_missing() -> None:
     provider = AIProviderFactory.create_primary(api_key="")
     assert isinstance(provider, RuleBasedProvider)
     assert provider.provider_name == "rule_based"
+
+
+def test_rule_based_maps_extended_market_keywords() -> None:
+    """manav, bakkal, kasap, fırın ve pazar anahtar kelimeleri Market kategorisine eşlenir."""
+    provider = RuleBasedProvider()
+    for word in ("manav", "bakkal", "kasap", "fırın", "pazar"):
+        assert (
+            provider.suggest_category(f"bugün {word} alışverişi", _DEFAULT_CATS)
+            == "Market"
+        )
