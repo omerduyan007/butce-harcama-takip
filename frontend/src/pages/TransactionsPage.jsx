@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { listCategories } from '../api/categories';
 import {
   createTransaction,
@@ -6,9 +6,12 @@ import {
   listTransactions,
   updateTransaction,
 } from '../api/transactions';
+import AlertBannerList from '../components/AlertBannerList';
 import Layout from '../components/Layout';
+import NaturalLanguageEntry from '../components/NaturalLanguageEntry';
 import TransactionForm from '../components/TransactionForm';
 import TransactionList from '../components/TransactionList';
+import { useAuth } from '../context/AuthContext';
 
 function getCurrentMonth() {
   const now = new Date();
@@ -29,6 +32,9 @@ function getMonthDateRange(monthStr) {
 }
 
 export default function TransactionsPage() {
+  const { user } = useAuth();
+  const manualFormRef = useRef(null);
+
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth);
   const [categories, setCategories] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -36,6 +42,7 @@ export default function TransactionsPage() {
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [alerts, setAlerts] = useState([]);
   const [error, setError] = useState('');
 
   const loadData = useCallback(async (monthValue) => {
@@ -64,11 +71,15 @@ export default function TransactionsPage() {
     setSubmitting(true);
     setError('');
     try {
-      if (editingTransaction) {
-        await updateTransaction(editingTransaction.id, payload);
+      let saved;
+      if (editingTransaction && payload.source !== 'NLP') {
+        saved = await updateTransaction(editingTransaction.id, payload);
         setEditingTransaction(null);
       } else {
-        await createTransaction(payload);
+        saved = await createTransaction(payload);
+      }
+      if (Array.isArray(saved?.alerts) && saved.alerts.length > 0) {
+        setAlerts(saved.alerts);
       }
       await loadData(selectedMonth);
       return true;
@@ -96,6 +107,16 @@ export default function TransactionsPage() {
     }
   };
 
+  const handleDismissAlert = (index) => {
+    setAlerts((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleFocusManualForm = () => {
+    manualFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const amountInput = manualFormRef.current?.querySelector('#tx-amount');
+    amountInput?.focus();
+  };
+
   return (
     <Layout>
       <div className="page-header">
@@ -117,13 +138,24 @@ export default function TransactionsPage() {
 
       {error && <div className="alert alert-error">{error}</div>}
 
-      <TransactionForm
+      <NaturalLanguageEntry
+        aiEnabled={user?.ai_enabled ?? true}
         categories={categories}
-        editingTransaction={editingTransaction}
-        submitting={submitting}
-        onSubmit={handleFormSubmit}
-        onCancelEdit={() => setEditingTransaction(null)}
+        saving={submitting}
+        onConfirmSave={handleFormSubmit}
+        onFocusManualForm={handleFocusManualForm}
       />
+
+      <div ref={manualFormRef}>
+        <AlertBannerList alerts={alerts} onDismiss={handleDismissAlert} />
+        <TransactionForm
+          categories={categories}
+          editingTransaction={editingTransaction}
+          submitting={submitting}
+          onSubmit={handleFormSubmit}
+          onCancelEdit={() => setEditingTransaction(null)}
+        />
+      </div>
 
       <TransactionList
         transactions={transactions}

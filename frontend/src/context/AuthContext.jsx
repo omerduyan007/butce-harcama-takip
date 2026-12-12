@@ -1,5 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { fetchCurrentUser, loginRequest, registerRequest } from '../api/auth';
+import {
+  fetchCurrentUser,
+  loginRequest,
+  registerRequest,
+  updatePreferences,
+} from '../api/auth';
 import {
   getStoredToken,
   setStoredToken,
@@ -72,6 +77,12 @@ export function AuthProvider({ children }) {
     return login(email, password);
   };
 
+  const toggleAiEnabled = async (nextValue) => {
+    const updated = await updatePreferences({ ai_enabled: nextValue });
+    setUser(updated);
+    return updated;
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -82,6 +93,7 @@ export function AuthProvider({ children }) {
         login,
         register,
         logout,
+        toggleAiEnabled,
       }}
     >
       {children}

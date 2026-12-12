@@ -19,3 +19,10 @@ export function registerRequest(payload) {
 export function fetchCurrentUser() {
   return apiRequest('/api/auth/me');
 }
+
+export function updatePreferences(payload) {
+  return apiRequest('/api/auth/me', {
+    method: 'PATCH',
+    body: payload,
+  });
+}
