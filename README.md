@@ -15,3 +15,9 @@ uvicorn app.main:app --reload
 cd backend
 python -m pytest
 ```
+
+## Frontend Çalıştırma Komutları
+
+```bash
+cd frontend && npm install && npm run dev
+```
