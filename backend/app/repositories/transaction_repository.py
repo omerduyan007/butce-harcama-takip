@@ -50,6 +50,50 @@ class TransactionRepository(ABC):
     ) -> int:
         """Belirtilen yıl ve aydaki toplam gideri kuruş cinsinden döner (yalnızca EXPENSE)."""
 
+    @abstractmethod
+    def sum_by_category_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[tuple[int | None, int]]:
+        """Belirtilen aydaki giderleri SQL tarafında kategoriye göre toplar."""
+
+    @abstractmethod
+    def sum_monthly_totals(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> dict[str, int]:
+        """Belirtilen aydaki INCOME ve EXPENSE toplamlarını kuruş cinsinden döner."""
+
+    @abstractmethod
+    def list_recent_monthly_expense_totals(
+        self,
+        user_id: int,
+        months: int = 3,
+    ) -> list[int]:
+        """Kullanıcının gider kaydı bulunan son N ayının aylık toplamlarını kronolojik döner."""
+
+    @abstractmethod
+    def list_category_expense_history(
+        self,
+        user_id: int,
+        category_id: int | None,
+        exclude_transaction_id: int | None = None,
+    ) -> list[int]:
+        """Aynı kategorideki geçmiş gider tutarlarını (kuruş) döner."""
+
+    @abstractmethod
+    def list_anomalies_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[Transaction]:
+        """Belirtilen aydaki anormal gider işlemlerini listeler."""
+
 
 class SqlAlchemyTransactionRepository(TransactionRepository):
     """TransactionRepository arayüzünün SQLAlchemy ORM gerçeklemesi."""
@@ -133,3 +177,117 @@ class SqlAlchemyTransactionRepository(TransactionRepository):
             query = query.filter(Transaction.category_id == category_id)
 
         return int(query.scalar() or 0)
+
+    def sum_by_category_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[tuple[int | None, int]]:
+        start_date = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = date(year, month, last_day)
+
+        total_expr = func.coalesce(func.sum(Transaction.amount_kurus), 0)
+        rows = (
+            self._session.query(Transaction.category_id, total_expr)
+            .filter(
+                Transaction.user_id == user_id,
+                Transaction.type == "EXPENSE",
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+            )
+            .group_by(Transaction.category_id)
+            .all()
+        )
+        return [(cat_id, int(total)) for cat_id, total in rows]
+
+    def sum_monthly_totals(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> dict[str, int]:
+        start_date = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = date(year, month, last_day)
+
+        total_expr = func.coalesce(func.sum(Transaction.amount_kurus), 0)
+        rows = (
+            self._session.query(Transaction.type, total_expr)
+            .filter(
+                Transaction.user_id == user_id,
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+            )
+            .group_by(Transaction.type)
+            .all()
+        )
+        totals = {"INCOME": 0, "EXPENSE": 0}
+        for tx_type, total in rows:
+            if tx_type in totals:
+                totals[tx_type] = int(total)
+        return totals
+
+    def list_recent_monthly_expense_totals(
+        self,
+        user_id: int,
+        months: int = 3,
+    ) -> list[int]:
+        month_col = func.strftime("%Y-%m", Transaction.transaction_date)
+        total_expr = func.coalesce(func.sum(Transaction.amount_kurus), 0)
+        rows = (
+            self._session.query(month_col, total_expr)
+            .filter(
+                Transaction.user_id == user_id,
+                Transaction.type == "EXPENSE",
+            )
+            .group_by(month_col)
+            .order_by(month_col.desc())
+            .limit(months)
+            .all()
+        )
+        return [int(total) for _, total in reversed(rows)]
+
+    def list_category_expense_history(
+        self,
+        user_id: int,
+        category_id: int | None,
+        exclude_transaction_id: int | None = None,
+    ) -> list[int]:
+        query = self._session.query(Transaction.amount_kurus).filter(
+            Transaction.user_id == user_id,
+            Transaction.type == "EXPENSE",
+        )
+        if category_id is None:
+            query = query.filter(Transaction.category_id.is_(None))
+        else:
+            query = query.filter(Transaction.category_id == category_id)
+
+        if exclude_transaction_id is not None:
+            query = query.filter(Transaction.id != exclude_transaction_id)
+
+        return [int(amount) for (amount,) in query.all()]
+
+    def list_anomalies_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[Transaction]:
+        start_date = date(year, month, 1)
+        last_day = calendar.monthrange(year, month)[1]
+        end_date = date(year, month, last_day)
+
+        return (
+            self._session.query(Transaction)
+            .filter(
+                Transaction.user_id == user_id,
+                Transaction.type == "EXPENSE",
+                Transaction.is_anomaly.is_(True),
+                Transaction.transaction_date >= start_date,
+                Transaction.transaction_date <= end_date,
+            )
+            .order_by(Transaction.transaction_date.desc(), Transaction.id.desc())
+            .all()
+        )

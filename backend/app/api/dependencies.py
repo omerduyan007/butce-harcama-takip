@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.user_model import User
+from app.observers.anomaly_observer import AnomalyObserver
 from app.observers.budget_alert_observer import BudgetAlertObserver
 from app.observers.event_bus import DomainEventBus
 from app.repositories.ai_usage_log_repository import (
@@ -31,9 +32,18 @@ from app.repositories.user_repository import SqlAlchemyUserRepository, UserRepos
 from app.services.ai.ai_provider_factory import AIProviderFactory
 from app.services.ai.ai_service import AIService
 from app.services.ai.llm_provider import LLMProvider
+from app.services.analytics.anomaly_strategy import (
+    AnomalyStrategy,
+    ZScoreAnomalyStrategy,
+)
+from app.services.analytics.forecast_strategy import (
+    ForecastStrategy,
+    MovingAverageForecastStrategy,
+)
 from app.services.auth_service import AuthService, InvalidCredentialsError
 from app.services.budget_service import BudgetService
 from app.services.category_service import CategoryService
+from app.services.report_service import ReportService
 from app.services.transaction_service import TransactionService
 
 _bearer_scheme = HTTPBearer(auto_error=False)
@@ -122,13 +132,41 @@ def get_budget_service(
     )
 
 
+def get_forecast_strategy() -> ForecastStrategy:
+    """Aylık harcama tahmini için aktif ForecastStrategy gerçeklemesini döner."""
+    return MovingAverageForecastStrategy()
+
+
+def get_anomaly_strategy() -> AnomalyStrategy:
+    """Anomali tespiti için aktif AnomalyStrategy gerçeklemesini döner."""
+    return ZScoreAnomalyStrategy()
+
+
 def get_event_bus(
     budget_service: BudgetService = Depends(get_budget_service),
+    anomaly_strategy: AnomalyStrategy = Depends(get_anomaly_strategy),
+    tx_repo: TransactionRepository = Depends(get_transaction_repository),
 ) -> DomainEventBus:
     """DomainEventBus örneğini oluşturur ve aktif gözlemcileri (Observer) kaydeder."""
     bus = DomainEventBus()
     bus.subscribe(BudgetAlertObserver(budget_service=budget_service))
+    bus.subscribe(AnomalyObserver(anomaly_strategy=anomaly_strategy, tx_repo=tx_repo))
     return bus
+
+
+def get_report_service(
+    tx_repo: TransactionRepository = Depends(get_transaction_repository),
+    category_repo: CategoryRepository = Depends(get_category_repository),
+    forecast_strategy: ForecastStrategy = Depends(get_forecast_strategy),
+    anomaly_strategy: AnomalyStrategy = Depends(get_anomaly_strategy),
+) -> ReportService:
+    """ReportService örneğini soyut repository ve strateji bağımlılıklarıyla oluşturur."""
+    return ReportService(
+        tx_repo=tx_repo,
+        category_repo=category_repo,
+        forecast_strategy=forecast_strategy,
+        anomaly_strategy=anomaly_strategy,
+    )
 
 
 def get_transaction_service(

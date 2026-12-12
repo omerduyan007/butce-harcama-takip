@@ -76,6 +76,45 @@ class _InMemoryTransactionRepo(TransactionRepository):
     ) -> int:
         return 0
 
+    def sum_by_category_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[tuple[int | None, int]]:
+        return []
+
+    def sum_monthly_totals(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> dict[str, int]:
+        return {"INCOME": 0, "EXPENSE": 0}
+
+    def list_recent_monthly_expense_totals(
+        self,
+        user_id: int,
+        months: int = 3,
+    ) -> list[int]:
+        return []
+
+    def list_category_expense_history(
+        self,
+        user_id: int,
+        category_id: int | None,
+        exclude_transaction_id: int | None = None,
+    ) -> list[int]:
+        return []
+
+    def list_anomalies_for_month(
+        self,
+        user_id: int,
+        year: int,
+        month: int,
+    ) -> list[Transaction]:
+        return []
+
 
 class _EmptyCategoryRepo(CategoryRepository):
     """Birim test için sahte CategoryRepository."""
