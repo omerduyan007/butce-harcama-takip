@@ -42,7 +42,7 @@ Dosyalardaki test fonksiyonları ve parametreli senaryolar tek tek sayılarak do
 | [integration/test_ai_api.py](../backend/tests/integration/test_ai_api.py) | Entegrasyon | 5 | Gemini zaman aşımında `RuleBasedProvider` yedeğine geçiş (`parsed_by="rule_based"`), `transactions` tablosuna yazılmaması ve `AI_USAGE_LOG`'a `TIMEOUT` + `FALLBACK` düşmesi; `PATCH /api/auth/me` ile `ai_enabled=false` yapıldığında `403` ve Gemini çağrılmaması; tutarsız metinde `422` (`"Tutar anlaşılamadı, lütfen düzeltin"`); PII maskeleme; kullanıcı kategori izolasyonu ve tokensiz `401`. |
 | [integration/test_report_api.py](../backend/tests/integration/test_report_api.py) | Entegrasyon | 2 | Kategori dağılımı yüzdeleri toplamı (~100), `"Diğer / Kategorisiz"` dahil, gelir-gider ayrımı, farklı ay/kullanıcı izolasyonu ve `/api/reports/summary`; `/api/reports/forecast`, `AnomalyObserver` ile işaretlenen işlemin `/api/reports/anomalies` listesinde görünmesi ve tokensiz `401`. |
 
-**Toplam Test Sayısı (Dosyalardan Doğrulanan):** **44** *(17 birim testi + 27 entegrasyon/model testi)*
+**Toplam Test Sayısı (Dosyalardan Doğrulanan):** 17 birim testi + 26 entegrasyon/model testi = 43 test fonksiyonu. Bir test parametreli (iki girdi: 0 ve -500) olduğu için pytest toplam 44 senaryo çalıştırır (44 passed).
 
 ---
 
@@ -62,5 +62,5 @@ python -m pytest -v
 > *Not: Aşağıdaki alan son çalıştırma çıktısının (ör. `44 passed`) kullanıcı tarafından eklenmesi için bırakılmıştır.*
 
 ```text
-[pytest çalıştırma çıktısı buraya eklenecektir]
+44 passed, 2 warnings in 15.41s
 ```

@@ -137,7 +137,7 @@ Uygulama, 10 günlük geliştirme süresi göz önünde bulundurularak [PROTOTYP
 
 ## 8. Test Yaklaşımı ve Doğrulama
 
-Kalite doğrulaması `pytest` üzerinde **17 birim testi** ve **27 entegrasyon/model testi** olmak üzere toplam **44 otomatik test** ile gerçekleştirilmiştir:
+Kalite doğrulaması `pytest` üzerinde 17 birim testi + 26 entegrasyon/model testi = 43 test fonksiyonu ile gerçekleştirilmiştir. Bir test parametreli (iki girdi: 0 ve -500) olduğu için pytest toplam 44 senaryo çalıştırır (44 passed):
 
 - **İzolasyon:** Her test, [conftest.py](../backend/tests/conftest.py) üzerinden sıfırdan oluşturulan bellek içi SQLite veritabanında çalışır; testler birbirini etkilemez ve gerçek Gemini API'ye çağrı yapılmaz.
 - **Doğrulanan Kritik Kurallar:**
@@ -161,7 +161,7 @@ Projenin mevcut prototip aşamasındaki riskleri ve dürüst sınırlılıkları
 2. **Gemini API Ücretsiz Katman ve Kota Sınırı (`R-01`):** Ücretsiz/öğrenci kotası dolduğunda veya ağ gecikmesi `10 sn` sınırını aştığında `AIService` otomatik olarak `RuleBasedProvider` yedeğine düşer. Kural tabanlı yedek yalnızca tanımlı regex ve Türkçe anahtar kelimelerle çalışır; çok karmaşık cümlelerde Gemini kadar esnek değildir.
 3. **KVKK ve Gizlilik Notu (`NFR-08`, `R-04`):** E-posta ve telefon numaraları regex (`mask_pii`) ile maskelenmekte ve kullanıcı `ai_enabled=false` ile AI'yi tamamen kapatabilmektedir. Ancak serbest metin içinde kişinin adı, adresi veya IBAN gibi farklı kişisel veriler yazması durumunda regex tabanlı maskeleme bunları yakalamayabilir; üretim ortamında daha kapsamlı NER/PII süzgeci ve açık aydınlatma metni gerekir.
 4. **SQLite Eşzamanlılık Kısıtı (`R-05`):** Tek dosya tabanlı SQLite yerel geliştirme ve bireysel kullanım için uygundur; yüksek eşzamanlı çok kullanıcılı üretim ortamında PostgreSQL'e geçiş önerilir (Repository soyutlaması bu geçiş maliyetini düşük tutar).
-5. **Ön Yüz Otomatik Test Eksikliği:** Backend tarafında 44 otomatik `pytest` testi bulunmasına karşın frontend tarafında yalnızca derleme doğrulaması (`npm run build`) yapılmıştır; bileşen/E2E testleri (Vitest/Playwright) henüz eklenmemiştir.
+5. **Ön Yüz Otomatik Test Eksikliği:** Backend tarafında 17 birim testi + 26 entegrasyon/model testi = 43 test fonksiyonu (parametreli testle toplam 44 `pytest` senaryosu) bulunmasına karşın frontend tarafında yalnızca derleme doğrulaması (`npm run build`) yapılmıştır; bileşen/E2E testleri (Vitest/Playwright) henüz eklenmemiştir.
 
 **İlgili Belgeler:** [SRS.md](SRS.md), [PROTOTYPE_SCOPE.md](PROTOTYPE_SCOPE.md)
 
@@ -169,7 +169,7 @@ Projenin mevcut prototip aşamasındaki riskleri ve dürüst sınırlılıkları
 
 ## 10. Sonuç ve Gelecek Çalışma
 
-Bu çalışmada; gereksinim analizinden (`SRS`) mimari karar kayıtlarına (`ADR`), UML diyagramlarından katmanlı Python/FastAPI backend ve React/Vite frontend kodlamasına kadar tutarlı bir yazılım mühendisliği süreci yürütülmüştür. Repository, Strategy, Factory ve Observer desenleri gerçek gereksinimleri (`NFR-01`..`NFR-09`, `FR-01`..`FR-10`) karşılamak için somut olarak uygulanmış ve 44 otomatik testle doğrulanmıştır.
+Bu çalışmada; gereksinim analizinden (`SRS`) mimari karar kayıtlarına (`ADR`), UML diyagramlarından katmanlı Python/FastAPI backend ve React/Vite frontend kodlamasına kadar tutarlı bir yazılım mühendisliği süreci yürütülmüştür. Repository, Strategy, Factory ve Observer desenleri gerçek gereksinimleri (`NFR-01`..`NFR-09`, `FR-01`..`FR-10`) karşılamak için somut olarak uygulanmış ve 43 test fonksiyonuyla (parametreli senaryo dahil toplam 44 `pytest` senaryosu, 44 passed) doğrulanmıştır.
 
 **Gelecek Çalışmalar:**
 - `FR-09` Tasarruf Önerisi ve Sohbet Asistanı modülünün anonimleştirilmiş özet metrik bağlamıyla eklenmesi.
