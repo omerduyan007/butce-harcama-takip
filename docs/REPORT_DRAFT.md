@@ -110,7 +110,9 @@ Kod tabanının SOLID ilkelerine uygunluğu aşağıdaki biçimde doğrulanmış
 - **Arayüz Ayrımı İlkesi (ISP):** Depo arayüzleri tek bir şişkin genel arayüz yerine alan bazlı ayrılmıştır (`UserRepository`, `CategoryRepository`, `TransactionRepository`, `BudgetRepository`, `AIUsageLogRepository`). `LLMProvider` prototip kapsamında yalnızca aktif kullanılan iki metodu (`parse_expense`, `suggest_category`) içerir.
 - **Bağımlılığın Tersine Çevrilmesi İlkesi (DIP):** Tüm servisler somut SQLAlchemy oturumlarına veya harici SDK istemcilerine değil, soyut `ABC` arayüzlerine constructor injection ile bağlıdır. Somut bağlantılar tek merkezde (`backend/app/api/dependencies.py`) kurulur.
 
-**İlgili Belgeler:** [PATTERNS_IN_CODE.md](PATTERNS_IN_CODE.md), [03-class.md](diagrams/03-class.md)
+Her ilkenin tek cümlelik tanımı, gerçek kod örnekleri ve dürüst zayıf noktaları (ör. `LLMProvider.suggest_category` ISP/YAGNI tartışması, `ReportService._anomaly_strategy` kullanılmayan bağımlılığı ve tekrar eden ay ayrıştırma yardımcıları) [PRINCIPLES_AUDIT.md](PRINCIPLES_AUDIT.md) belgesinde ayrıntılı biçimde belgelenmiştir.
+
+**İlgili Belgeler:** [PRINCIPLES_AUDIT.md](PRINCIPLES_AUDIT.md), [PATTERNS_IN_CODE.md](PATTERNS_IN_CODE.md), [03-class.md](diagrams/03-class.md)
 
 ---
 

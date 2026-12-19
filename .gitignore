@@ -222,4 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 *.db
+
+
 backend/*.db
+.DS_Store

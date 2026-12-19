@@ -30,6 +30,7 @@ butce-harcama-takip/
 │   ├── ARCHITECTURE.md
 │   ├── PROTOTYPE_SCOPE.md
 │   ├── PATTERNS_IN_CODE.md
+│   ├── PRINCIPLES_AUDIT.md
 │   ├── TEST_REPORT.md
 │   ├── REPORT_DRAFT.md
 │   └── diagrams/
@@ -125,4 +126,5 @@ Bu uygulama, 10 günlük prototip süresi için kapsamlandırılmış çalışan
 - `FR-01`..`FR-05` tam olarak; `FR-07`, `FR-08` ve `FR-10` sadeleştirilmiş biçimde uygulanmıştır.
 - `FR-09` (Tasarruf Önerisi ve Sohbet Asistanı) prototip kapsamı dışındadır ve gelecek çalışma olarak bırakılmıştır.
 
-Kapsam tablosu ve demo senaryoları için bkz. [docs/PROTOTYPE_SCOPE.md](docs/PROTOTYPE_SCOPE.md).
+Kapsam tablosu ve demo senaryoları için bkz. [docs/PROTOTYPE_SCOPE.md](docs/PROTOTYPE_SCOPE.md).  
+SOLID, DRY, KISS, YAGNI, düşük bağımlılık ve yüksek uyum ilkelerinin kod bazlı denetimi için bkz. [docs/PRINCIPLES_AUDIT.md](docs/PRINCIPLES_AUDIT.md).
