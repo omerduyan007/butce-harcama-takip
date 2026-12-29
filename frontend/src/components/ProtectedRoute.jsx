@@ -7,6 +7,7 @@ export default function ProtectedRoute({ children }) {
   if (loading) {
     return (
       <div className="centered-state">
+        <div className="spinner" aria-hidden="true" />
         <p className="muted-text">Oturum kontrol ediliyor...</p>
       </div>
     );

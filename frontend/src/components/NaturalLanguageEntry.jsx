@@ -1,4 +1,13 @@
 import { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Bot,
+  Check,
+  Sparkles,
+  Wand2,
+  X,
+} from 'lucide-react';
 import { parseTransactionText } from '../api/ai';
 
 export default function NaturalLanguageEntry({
@@ -100,41 +109,64 @@ export default function NaturalLanguageEntry({
   };
 
   return (
-    <section className={`card ${!aiEnabled ? 'card-disabled' : ''}`}>
-      <div className="nlp-header">
-        <h2 className="card-title">Doğal Dille Ekle</h2>
-        {!aiEnabled && (
+    <section className={`card ${aiEnabled ? 'card-ai' : 'card-disabled'}`}>
+      <div className="card-header">
+        <div className="card-title-group">
+          <span className="card-title-icon icon-ai" aria-hidden="true">
+            <Sparkles size={18} />
+          </span>
+          <div>
+            <h2 className="card-title">Doğal Dille Ekle</h2>
+            <span className="card-subtitle">
+              Harcama veya gelirinizi günlük cümleyle yazın, AI ayrıştırsın.
+            </span>
+          </div>
+        </div>
+        {aiEnabled ? (
+          <span className="pill-badge pill-ai">
+            <Bot size={13} />
+            AI Destekli
+          </span>
+        ) : (
           <span className="pill-badge pill-muted">AI Kapalı</span>
         )}
       </div>
 
       {!aiEnabled && (
-        <p className="muted-text nlp-disabled-note">
-          Yapay zeka özellikleri kapalı. Üst menüden etkinleştirebilir veya aşağıdaki manuel formu kullanabilirsiniz.
+        <p className="nlp-disabled-note">
+          Yapay zekâ özellikleri kapalı. Sol menüden etkinleştirebilir veya
+          aşağıdaki manuel formu kullanabilirsiniz.
         </p>
       )}
 
       <form onSubmit={handleParse} className="nlp-input-row">
-        <input
-          type="text"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder='Örn. "dün markette 250 TL harcadım"'
-          disabled={!aiEnabled || parsing}
-          maxLength={500}
-        />
+        <div className="nlp-input-wrap">
+          <Wand2 size={17} className="nlp-input-icon" aria-hidden="true" />
+          <input
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder='Örn. "dün markette 250 TL harcadım"'
+            disabled={!aiEnabled || parsing}
+            maxLength={500}
+          />
+        </div>
         <button
           type="submit"
-          className="btn btn-primary"
+          className="btn btn-ai"
           disabled={!aiEnabled || parsing || !text.trim()}
         >
-          {parsing ? 'Ayrıştırılıyor...' : 'Ayrıştır'}
+          <Sparkles size={16} />
+          <span>{parsing ? 'Ayrıştırılıyor...' : 'Ayrıştır'}</span>
         </button>
       </form>
 
       {error && (
         <div className="alert alert-error nlp-error">
-          <span>{error}</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <AlertCircle size={17} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </span>
           {isAiBlocked && typeof onFocusManualForm === 'function' && (
             <button
               type="button"
@@ -151,7 +183,8 @@ export default function NaturalLanguageEntry({
         <form onSubmit={handleConfirm} className="preview-card">
           <div className="preview-header">
             <strong>Önizleme (Onayınız olmadan kaydedilmez)</strong>
-            <span className="pill-badge pill-info">
+            <span className="pill-badge pill-ai">
+              <Bot size={13} />
               {preview.parsed_by === 'gemini'
                 ? 'Ayrıştıran: Gemini'
                 : 'Ayrıştıran: Kural tabanlı'}
@@ -160,10 +193,13 @@ export default function NaturalLanguageEntry({
 
           {preview.warnings.length > 0 && (
             <div className="alert-badge alert-warning">
-              <div className="alert-badge-content">
-                {preview.warnings.map((w, idx) => (
-                  <div key={idx}>{w}</div>
-                ))}
+              <div className="alert-badge-lead">
+                <AlertTriangle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                <div className="alert-badge-content">
+                  {preview.warnings.map((w, idx) => (
+                    <div key={idx}>{w}</div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -240,8 +276,9 @@ export default function NaturalLanguageEntry({
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Kaydediliyor...' : 'Onayla ve Kaydet'}
+            <button type="submit" className="btn btn-ai" disabled={saving}>
+              <Check size={16} />
+              <span>{saving ? 'Kaydediliyor...' : 'Onayla ve Kaydet'}</span>
             </button>
             <button
               type="button"
@@ -249,7 +286,8 @@ export default function NaturalLanguageEntry({
               onClick={handleCancel}
               disabled={saving}
             >
-              İptal
+              <X size={16} />
+              <span>İptal</span>
             </button>
           </div>
         </form>

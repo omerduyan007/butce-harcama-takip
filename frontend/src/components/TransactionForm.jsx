@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  Check,
+  Pencil,
+  PlusCircle,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from 'lucide-react';
 
 function getTodayIso() {
   const now = new Date();
@@ -87,24 +96,65 @@ export default function TransactionForm({
 
   return (
     <section className="card">
-      <h2 className="card-title">
-        {editingTransaction ? 'İşlemi Düzenle' : 'Yeni İşlem Ekle'}
-      </h2>
+      <div className="card-header">
+        <div className="card-title-group">
+          <span
+            className={`card-title-icon ${
+              type === 'INCOME' ? 'icon-income' : 'icon-expense'
+            }`}
+            aria-hidden="true"
+          >
+            {editingTransaction ? <Pencil size={18} /> : <PlusCircle size={18} />}
+          </span>
+          <div>
+            <h2 className="card-title">
+              {editingTransaction ? 'İşlemi Düzenle' : 'Yeni İşlem Ekle'}
+            </h2>
+            <span className="card-subtitle">
+              {editingTransaction
+                ? 'Seçili işlemin bilgilerini güncelleyin.'
+                : 'Gelir veya gider işlemini manuel olarak kaydedin.'}
+            </span>
+          </div>
+        </div>
+        {editingTransaction && (
+          <span className="pill-badge pill-info">Düzenleme Modu</span>
+        )}
+      </div>
 
-      {formError && <div className="alert alert-error">{formError}</div>}
+      {formError && (
+        <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{formError}</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="tx-form">
         <div className="form-grid">
           <div className="form-field">
-            <label htmlFor="tx-type">Tür</label>
-            <select
-              id="tx-type"
-              value={type}
-              onChange={(e) => handleTypeChange(e.target.value)}
-            >
-              <option value="EXPENSE">Gider</option>
-              <option value="INCOME">Gelir</option>
-            </select>
+            <label>Tür</label>
+            <div className="segmented-control" role="group" aria-label="İşlem Türü">
+              <button
+                type="button"
+                className={`segmented-btn ${
+                  type === 'EXPENSE' ? 'active-expense' : ''
+                }`}
+                onClick={() => handleTypeChange('EXPENSE')}
+              >
+                <TrendingDown size={15} />
+                <span>Gider</span>
+              </button>
+              <button
+                type="button"
+                className={`segmented-btn ${
+                  type === 'INCOME' ? 'active-income' : ''
+                }`}
+                onClick={() => handleTypeChange('INCOME')}
+              >
+                <TrendingUp size={15} />
+                <span>Gelir</span>
+              </button>
+            </div>
           </div>
 
           <div className="form-field">
@@ -161,11 +211,14 @@ export default function TransactionForm({
 
         <div className="form-actions">
           <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting
-              ? 'Kaydediliyor...'
-              : editingTransaction
-                ? 'Değişiklikleri Kaydet'
-                : 'İşlem Ekle'}
+            {editingTransaction ? <Check size={16} /> : <PlusCircle size={16} />}
+            <span>
+              {submitting
+                ? 'Kaydediliyor...'
+                : editingTransaction
+                  ? 'Değişiklikleri Kaydet'
+                  : 'İşlem Ekle'}
+            </span>
           </button>
           {editingTransaction && (
             <button
@@ -174,7 +227,8 @@ export default function TransactionForm({
               onClick={onCancelEdit}
               disabled={submitting}
             >
-              İptal
+              <X size={16} />
+              <span>İptal</span>
             </button>
           )}
         </div>

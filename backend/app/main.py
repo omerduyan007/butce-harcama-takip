@@ -1,5 +1,6 @@
 """FastAPI ana uygulama giriş noktası."""
 
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -29,7 +30,9 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+    ],
     allow_credentials=False,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],

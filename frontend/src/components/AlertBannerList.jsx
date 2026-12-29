@@ -1,3 +1,5 @@
+import { AlertOctagon, AlertTriangle, ShieldAlert, X } from 'lucide-react';
+
 function getAlertClass(alert) {
   const key = (alert.level || alert.type || '').toUpperCase();
   if (key === 'EXCEEDED') return 'alert-badge alert-exceeded';
@@ -12,6 +14,13 @@ function getAlertTitle(alert) {
   return 'Bütçe Uyarısı';
 }
 
+function getAlertIcon(alert) {
+  const key = (alert.level || alert.type || '').toUpperCase();
+  if (key === 'EXCEEDED') return <AlertOctagon size={18} />;
+  if (key === 'ANOMALY') return <ShieldAlert size={18} />;
+  return <AlertTriangle size={18} />;
+}
+
 export default function AlertBannerList({ alerts, onDismiss }) {
   if (!alerts || alerts.length === 0) {
     return null;
@@ -20,10 +29,16 @@ export default function AlertBannerList({ alerts, onDismiss }) {
   return (
     <div className="alert-stack" role="status" aria-live="polite">
       {alerts.map((alert, index) => (
-        <div key={`${alert.type || alert.level || 'alert'}-${index}`} className={getAlertClass(alert)}>
-          <div className="alert-badge-content">
-            <strong>{getAlertTitle(alert)}:</strong>{' '}
-            <span>{alert.message}</span>
+        <div
+          key={`${alert.type || alert.level || 'alert'}-${index}`}
+          className={getAlertClass(alert)}
+        >
+          <div className="alert-badge-lead">
+            <span style={{ flexShrink: 0, marginTop: 2 }}>{getAlertIcon(alert)}</span>
+            <div className="alert-badge-content">
+              <strong>{getAlertTitle(alert)}:</strong>{' '}
+              <span>{alert.message}</span>
+            </div>
           </div>
           <button
             type="button"
@@ -31,7 +46,7 @@ export default function AlertBannerList({ alerts, onDismiss }) {
             aria-label="Uyarıyı kapat"
             onClick={() => onDismiss(index)}
           >
-            ×
+            <X size={16} />
           </button>
         </div>
       ))}

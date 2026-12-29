@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  Calendar,
+  ReceiptText,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { listCategories } from '../api/categories';
 import {
   createTransaction,
@@ -30,6 +38,14 @@ function getMonthDateRange(monthStr) {
     start_date: `${yearStr}-${monthNumStr}-01`,
     end_date: `${yearStr}-${monthNumStr}-${String(lastDay).padStart(2, '0')}`,
   };
+}
+
+function formatTl(value) {
+  const num = Number(value) || 0;
+  return `${num.toLocaleString('tr-TR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })} TL`;
 }
 
 export default function TransactionsPage() {
@@ -67,6 +83,33 @@ export default function TransactionsPage() {
   useEffect(() => {
     loadData(selectedMonth);
   }, [selectedMonth, loadData]);
+
+  const monthStats = useMemo(() => {
+    let income = 0;
+    let expense = 0;
+    let incomeCount = 0;
+    let expenseCount = 0;
+
+    for (const tx of transactions) {
+      const val = Number(tx.amount) || 0;
+      if (tx.type === 'INCOME') {
+        income += val;
+        incomeCount += 1;
+      } else {
+        expense += val;
+        expenseCount += 1;
+      }
+    }
+
+    return {
+      income,
+      expense,
+      net: income - expense,
+      totalCount: transactions.length,
+      incomeCount,
+      expenseCount,
+    };
+  }, [transactions]);
 
   const handleFormSubmit = async (payload) => {
     setSubmitting(true);
@@ -121,23 +164,82 @@ export default function TransactionsPage() {
   return (
     <Layout>
       <div className="page-header">
-        <h1>Gelir ve Gider İşlemleri</h1>
+        <div className="page-header-text">
+          <h1>Gelir ve Gider İşlemleri</h1>
+          <p className="page-subtitle">
+            {selectedMonth} dönemi nakit akışınızı ve harcamalarınızı yönetin.
+          </p>
+        </div>
         <div className="filter-box">
           <label htmlFor="month-filter">Ay Filtresi</label>
-          <input
-            id="month-filter"
-            type="month"
-            value={selectedMonth}
-            onChange={(e) => {
-              if (e.target.value) {
-                setSelectedMonth(e.target.value);
-              }
-            }}
-          />
+          <div className="month-input-wrap">
+            <Calendar size={16} className="month-input-icon" aria-hidden="true" />
+            <input
+              id="month-filter"
+              type="month"
+              value={selectedMonth}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setSelectedMonth(e.target.value);
+                }
+              }}
+            />
+          </div>
         </div>
       </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && (
+        <div className="alert alert-error">
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <section className="kpi-grid" aria-label="Aylık Özet İstatistikleri">
+        <div className="kpi-card kpi-income">
+          <div className="kpi-top">
+            <span className="kpi-label">Toplam Gelir</span>
+            <span className="kpi-icon-badge" aria-hidden="true">
+              <TrendingUp size={20} />
+            </span>
+          </div>
+          <div className="kpi-value">{formatTl(monthStats.income)}</div>
+          <span className="kpi-meta">{monthStats.incomeCount} gelir kaydı</span>
+        </div>
+
+        <div className="kpi-card kpi-expense">
+          <div className="kpi-top">
+            <span className="kpi-label">Toplam Gider</span>
+            <span className="kpi-icon-badge" aria-hidden="true">
+              <TrendingDown size={20} />
+            </span>
+          </div>
+          <div className="kpi-value">{formatTl(monthStats.expense)}</div>
+          <span className="kpi-meta">{monthStats.expenseCount} gider kaydı</span>
+        </div>
+
+        <div className="kpi-card kpi-balance">
+          <div className="kpi-top">
+            <span className="kpi-label">Net Bakiye</span>
+            <span className="kpi-icon-badge" aria-hidden="true">
+              <Wallet size={20} />
+            </span>
+          </div>
+          <div className="kpi-value">{formatTl(monthStats.net)}</div>
+          <span className="kpi-meta">Gelir − Gider farkı</span>
+        </div>
+
+        <div className="kpi-card kpi-ai">
+          <div className="kpi-top">
+            <span className="kpi-label">Toplam İşlem</span>
+            <span className="kpi-icon-badge" aria-hidden="true">
+              <ReceiptText size={20} />
+            </span>
+          </div>
+          <div className="kpi-value">{monthStats.totalCount}</div>
+          <span className="kpi-meta">{selectedMonth} döneminde kayıtlı</span>
+        </div>
+      </section>
 
       <NaturalLanguageEntry
         aiEnabled={user?.ai_enabled ?? true}
@@ -163,7 +265,13 @@ export default function TransactionsPage() {
         categories={categories}
         loading={loading}
         deletingId={deletingId}
-        onEdit={(tx) => setEditingTransaction(tx)}
+        onEdit={(tx) => {
+          setEditingTransaction(tx);
+          manualFormRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        }}
         onDelete={handleDelete}
       />
 

@@ -1,5 +1,6 @@
 """SQLAlchemy veritabanı bağlantısı, PRAGMA foreign_keys ve başlangıç kategori tohumlama."""
 
+import os
 import sqlite3
 from collections.abc import Generator
 from pathlib import Path
@@ -9,7 +10,17 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
-DATABASE_URL = f"sqlite:///{_BACKEND_DIR / 'butce.db'}"
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL:
+    DATABASE_URL = DATABASE_URL.replace(
+        "postgresql://", "postgresql+psycopg://", 1
+    )
+elif os.getenv("RENDER"):
+    raise RuntimeError("DATABASE_URL tanımlanmalı")
+else:
+    DATABASE_URL = f"sqlite:///{_BACKEND_DIR / 'butce.db'}"
+
 
 
 class Base(DeclarativeBase):
@@ -27,7 +38,8 @@ def enable_sqlite_foreign_keys(dbapi_connection, connection_record) -> None:
 
 engine = create_engine(
     DATABASE_URL,
-    connect_args={"check_same_thread": False},
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    pool_pre_ping=True,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

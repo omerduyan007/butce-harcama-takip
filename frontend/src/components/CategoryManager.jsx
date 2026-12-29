@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AlertCircle, Plus, Shield, Tag, Trash2 } from 'lucide-react';
 import { createCategory, deleteCategory } from '../api/categories';
 
 export default function CategoryManager({ categories, onCategoriesChanged }) {
@@ -44,9 +45,27 @@ export default function CategoryManager({ categories, onCategoriesChanged }) {
 
   return (
     <section className="card">
-      <h2 className="card-title">Yeni Kategori Ekle</h2>
+      <div className="card-header">
+        <div className="card-title-group">
+          <span className="card-title-icon" aria-hidden="true">
+            <Tag size={18} />
+          </span>
+          <div>
+            <h2 className="card-title">Kategori Yönetimi</h2>
+            <span className="card-subtitle">
+              Gelir ve giderleriniz için özel kategoriler oluşturun ({categories.length}{' '}
+              kategori).
+            </span>
+          </div>
+        </div>
+      </div>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {error && (
+        <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+          <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="category-inline-form">
         <div className="form-field">
@@ -73,36 +92,49 @@ export default function CategoryManager({ categories, onCategoriesChanged }) {
           </select>
         </div>
         <button type="submit" className="btn btn-primary" disabled={submitting}>
-          {submitting ? 'Ekleniyor...' : 'Kategori Ekle'}
+          <Plus size={16} />
+          <span>{submitting ? 'Ekleniyor...' : 'Kategori Ekle'}</span>
         </button>
       </form>
 
       <div className="category-chip-list">
-        {categories.map((cat) => (
-          <div key={cat.id} className="category-chip">
-            <span>
-              {cat.name} ({cat.type === 'EXPENSE' ? 'Gider' : 'Gelir'})
-            </span>
-            {cat.is_system ? (
+        {categories.map((cat) => {
+          const isExpense = cat.type === 'EXPENSE';
+          return (
+            <div key={cat.id} className="category-chip">
               <span
-                className="pill-badge pill-muted"
-                title="Sistem kategorileri düzenlenemez ve silinemez"
-              >
-                Sistem
+                className={`category-dot ${
+                  isExpense ? 'dot-expense' : 'dot-income'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{cat.name}</span>
+              <span className="muted-text" style={{ fontSize: '0.76rem' }}>
+                ({isExpense ? 'Gider' : 'Gelir'})
               </span>
-            ) : (
-              <button
-                type="button"
-                className="chip-delete-btn"
-                onClick={() => handleDelete(cat.id)}
-                disabled={deletingId === cat.id}
-                title="Özel kategoriyi sil"
-              >
-                {deletingId === cat.id ? '...' : 'Sil'}
-              </button>
-            )}
-          </div>
-        ))}
+              {cat.is_system ? (
+                <span
+                  className="pill-badge pill-muted"
+                  title="Sistem kategorileri düzenlenemez ve silinemez"
+                >
+                  <Shield size={11} />
+                  Sistem
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="chip-delete-btn"
+                  onClick={() => handleDelete(cat.id)}
+                  disabled={deletingId === cat.id}
+                  title="Özel kategoriyi sil"
+                >
+                  <Trash2 size={12} style={{ marginRight: 3 }} />
+                  {deletingId === cat.id ? '...' : 'Sil'}
+                </button>
+              )}
+            </div>
+          );
+        })}
       </div>
     </section>
   );
